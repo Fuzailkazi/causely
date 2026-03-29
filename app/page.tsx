@@ -11,10 +11,13 @@ import AssistantMessage from '@/components/chat/AssistantMessage';
 import TypingIndicator from '@/components/chat/TypingIndicator';
 import QuickReplies from '@/components/chat/QuickReplies';
 import { ResultsCard } from '@/components/results/ResultsCard';
+import { MiniFeatureInput } from '@/components/comparison/MiniFeatureInput';
+import { ComparisonView } from '@/components/comparison/ComparisonView';
 import {
   FeatureInput,
   SimulationResult,
   WhatIfScenario,
+  ComparisonVerdict,
 } from '@/lib/types';
 import {
   saveSimulation,
@@ -92,8 +95,15 @@ export default function HomePage() {
   const [history, setHistory] = useState<SimulationResult[]>([]);
   const [selectedHistoryId, setSelectedHistoryId] = useState<string | undefined>();
 
+  // Comparison mode state
+  const [compareMode, setCompareMode] = useState<'idle' | 'input' | 'loading' | 'done'>('idle');
+  const [compareFeatureA, setCompareFeatureA] = useState<SimulationResult | null>(null);
+  const [compareFeatureB, setCompareFeatureB] = useState<SimulationResult | null>(null);
+  const [compareVerdict, setCompareVerdict] = useState<ComparisonVerdict | null>(null);
+
   // Partial feature being built up across conversation steps
   const featureRef = useRef<Partial<FeatureInput>>({});
+  const lastResultRef = useRef<SimulationResult | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   // Load history on mount
@@ -225,6 +235,7 @@ export default function HomePage() {
       saveSimulation(result);
       setHistory(getSimulations());
       setSelectedHistoryId(result.id);
+      lastResultRef.current = result;
 
       // Remove the "analyzing" message, add results
       setMessages(prev => {
@@ -238,6 +249,10 @@ export default function HomePage() {
               <ResultsCard
                 result={result}
                 onFollowUp={text => handleFollowUp(text, result)}
+                onCompare={() => {
+                  setCompareFeatureA(result);
+                  setCompareMode('input');
+                }}
               />
             ),
           },
@@ -277,13 +292,10 @@ export default function HomePage() {
   function handleFollowUp(text: string, _previousResult: SimulationResult) {
     addUser(text);
 
-    // "Compare with another feature" → restart the collection flow
+    // "Compare with another feature" → open comparison input panel
     if (/compare/i.test(text)) {
-      featureRef.current = {};
-      setTimeout(() => {
-        addAssistant(<p>Sure! What&apos;s the name of the feature you want to compare?</p>);
-        setStep('asking_name');
-      }, 400);
+      setCompareFeatureA(_previousResult ?? lastResultRef.current);
+      setCompareMode('input');
       return;
     }
 
@@ -292,13 +304,53 @@ export default function HomePage() {
     if (adoptionMatch && /adoption/i.test(text)) {
       const adoptionRate = parseInt(adoptionMatch[1], 10);
       setStep('followup');
-      runSimulation(text, { adoptionRate, implementationQuality: 75, marketCondition: 'normal' });
+      runSimulation(text, { adoptionRate, implementationQuality: 75, marketCondition: 'neutral' });
       return;
     }
 
     // All other follow-ups → pass question as context for a fresh analysis
     setStep('followup');
     runSimulation(text);
+  }
+
+  // ── Comparison handlers ──────────────────────────────────────────────────────
+
+  async function handleCompareSubmit(name: string, description: string) {
+    setCompareMode('loading');
+    try {
+      const simRes = await fetch('/api/simulate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          feature: {
+            name,
+            description,
+            targetUser: compareFeatureA?.feature.targetUser ?? 'All users',
+          },
+        }),
+      });
+      if (!simRes.ok) throw new Error('Simulation failed');
+      const resultB = (await simRes.json()) as SimulationResult;
+      setCompareFeatureB(resultB);
+
+      const cmpRes = await fetch('/api/compare', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ featureA: compareFeatureA, featureB: resultB }),
+      });
+      const { verdict } = await cmpRes.json();
+      setCompareVerdict(verdict);
+      setCompareMode('done');
+    } catch {
+      setCompareMode('idle');
+    }
+  }
+
+  function handleCloseComparison() {
+    setCompareMode('idle');
+    setCompareFeatureA(null);
+    setCompareFeatureB(null);
+    setCompareVerdict(null);
   }
 
   // ── Chat input submit router ─────────────────────────────────────────────────
@@ -320,11 +372,17 @@ export default function HomePage() {
 
   function handleSelectHistory(sim: SimulationResult) {
     featureRef.current = sim.feature;
+    lastResultRef.current = sim;
     setSelectedHistoryId(sim.id);
+    handleCloseComparison();
     setMessages([
       { id: uid(), role: 'user',      content: sim.feature.name },
       { id: uid(), role: 'assistant', content: (
-        <ResultsCard result={sim} onFollowUp={text => handleFollowUp(text, sim)} />
+        <ResultsCard
+          result={sim}
+          onFollowUp={text => handleFollowUp(text, sim)}
+          onCompare={() => { setCompareFeatureA(sim); setCompareMode('input'); }}
+        />
       )},
     ]);
     setStep('results');
@@ -333,9 +391,11 @@ export default function HomePage() {
 
   function handleNewSimulation() {
     featureRef.current = {};
+    lastResultRef.current = null;
     setMessages([]);
     setStep('welcome');
     setSelectedHistoryId(undefined);
+    handleCloseComparison();
   }
 
   // ── Input placeholder per step ───────────────────────────────────────────────
@@ -417,6 +477,54 @@ export default function HomePage() {
                   </motion.div>
                 )}
               </div>
+
+              {/* Comparison panels */}
+              <AnimatePresence>
+                {compareMode === 'input' && (
+                  <motion.div
+                    key="compare-input"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 12 }}
+                    className="mt-4"
+                  >
+                    <MiniFeatureInput
+                      onSubmit={handleCompareSubmit}
+                      onCancel={handleCloseComparison}
+                      isLoading={false}
+                    />
+                  </motion.div>
+                )}
+                {compareMode === 'loading' && (
+                  <motion.div
+                    key="compare-loading"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    className="mt-4"
+                  >
+                    <AssistantMessage content={<TypingIndicator />} />
+                  </motion.div>
+                )}
+                {compareMode === 'done' && compareFeatureA && compareFeatureB && compareVerdict && (
+                  <motion.div
+                    key="compare-result"
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    className="mt-4"
+                  >
+                    <ComparisonView
+                      featureA={compareFeatureA}
+                      featureB={compareFeatureB}
+                      verdict={compareVerdict}
+                      onExport={() => {}}
+                      onAddAnother={() => setCompareMode('input')}
+                      onClose={handleCloseComparison}
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               <div ref={bottomRef} />
             </motion.div>

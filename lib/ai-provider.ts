@@ -63,6 +63,29 @@ async function callOpenAI(systemPrompt: string, userPrompt: string): Promise<str
 // UNIFIED INTERFACE
 // ============================================
 
+// Generic version — use when the response shape isn't AIResponse (e.g., comparison verdict)
+export async function callAIJSON<T>(systemPrompt: string, userPrompt: string): Promise<T> {
+  let responseText: string;
+
+  if (CURRENT_PROVIDER === 'gemini') {
+    responseText = await callGemini(systemPrompt, userPrompt);
+  } else {
+    throw new Error('OpenAI provider not configured.');
+  }
+
+  responseText = responseText
+    .replace(/```json\n?/g, '')
+    .replace(/```\n?/g, '')
+    .trim();
+
+  try {
+    return JSON.parse(responseText) as T;
+  } catch {
+    console.error('Failed to parse AI response:', responseText);
+    throw new Error('Invalid JSON response from AI');
+  }
+}
+
 export async function callAI(systemPrompt: string, userPrompt: string): Promise<AIResponse> {
   let responseText: string;
 

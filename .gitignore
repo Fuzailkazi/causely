@@ -20,6 +20,7 @@ app/.turbo/
 # Ignore superpowers artifacts and Claude files
 .superpowers/
 .claude/
-
+CLAUDE.md
+AGENTS.md
 # Environment
 .env*

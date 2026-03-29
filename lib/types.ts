@@ -56,16 +56,71 @@ export interface LaunchChecklistPhase {
   tasks: string[];
 }
 
+export interface ComparisonVerdict {
+  winner: 'A' | 'B' | 'tie';
+  scoreDifference: number;
+  winningMetrics: {
+    A: string[];
+    B: string[];
+  };
+  recommendation: string;
+  caveats: string[];
+}
+
+export interface ComparisonState {
+  mode: 'single' | 'comparison';
+  featureA: SimulationResult | null;
+  featureB: SimulationResult | null;
+  verdict: ComparisonVerdict | null;
+  isLoadingB: boolean;
+}
+
+export interface TradeoffItem {
+  metric: string;
+  change: number;
+  confidence?: 'high' | 'medium' | 'low';
+  reason?: string;
+}
+
+export interface Tradeoffs {
+  positive: TradeoffItem[];
+  negative: TradeoffItem[];
+  netScore: number;
+  assessment: string;
+}
+
+export interface Decision {
+  verdict: 'ship' | 'test' | 'drop';
+  confidence: number; // 0-100
+  reasoning: string;
+  nextSteps: string[];
+}
+
+export interface Assumption {
+  id: string;
+  text: string;
+  enabled: boolean;
+  impactWeight: number; // 0-100, how critical is this assumption
+  affectedMetrics: {
+    metric: 'activation' | 'retention' | 'revenue' | 'nps';
+    baseImpact: number;
+    reducedImpact: number; // impact if assumption is false
+  }[];
+}
+
 export interface SimulationResult {
   id: string;
   feature: FeatureInput;
   predictions: ImpactPrediction[];
-  assumptions: string[];
+  assumptions: Assumption[];
+  assumptionTexts?: string[]; // backward compat for old localStorage entries
   risks: string[];
   overallScore: number;
   recommendation: string;
   createdAt: string;
   // Extended analysis fields
+  decision?: Decision;
+  tradeoffs?: Tradeoffs;
   confidenceDrivers?: ConfidenceDrivers;
   premortem?: PreMortemItem[];
   soundbites?: Soundbites;
@@ -81,10 +136,12 @@ export interface WhatIfScenario {
 
 export interface AIResponse {
   predictions: ImpactPrediction[];
-  assumptions: string[];
+  assumptions: Assumption[];
   risks: string[];
   overallScore: number;
   recommendation: string;
+  decision?: Decision;
+  tradeoffs?: Tradeoffs;
   confidenceDrivers?: ConfidenceDrivers;
   premortem?: PreMortemItem[];
   soundbites?: Soundbites;

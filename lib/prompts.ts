@@ -48,7 +48,9 @@ INSTRUCTIONS:
 2. Be REALISTIC - most features have modest impact
 3. Some metrics may DECREASE (tradeoffs are real)
 4. Provide confidence level (low/medium/high) based on how much data you'd need to validate
-5. Generate all extended analysis sections (confidenceDrivers, premortem, soundbites, riceInputs, launchChecklist)
+5. Generate all extended analysis sections (decision, tradeoffs, confidenceDrivers, premortem, soundbites, riceInputs, launchChecklist)
+6. For assumptions, provide 3-5 structured entries with impactWeight (0-100, where 100 = if this fails, the feature fails) and affectedMetrics showing base vs reduced impact if assumption proves false
+7. For tradeoffs, identify POSITIVE impacts (metric improvements) and NEGATIVE impacts: support load, engineering maintenance, NPS risk, user friction, technical debt, opportunity cost. For each negative provide a reason. Calculate netScore as sum(positive changes) - sum(abs(negative changes)), normalized to 0-100. Assessment: "Strong positive", "Moderate positive", "Neutral", "Risky", or "Not recommended"
 
 Respond with this exact JSON structure:
 {
@@ -86,7 +88,37 @@ Respond with this exact JSON structure:
       "reasoning": "<1-2 sentences>"
     }
   ],
-  "assumptions": ["<assumption 1>", "<assumption 2>", "<assumption 3>"],
+  "assumptions": [
+    {
+      "id": "asm-1",
+      "text": "<key assumption about user behavior or adoption>",
+      "enabled": true,
+      "impactWeight": <0-100>,
+      "affectedMetrics": [
+        { "metric": "activation", "baseImpact": <number>, "reducedImpact": <number> }
+      ]
+    },
+    {
+      "id": "asm-2",
+      "text": "<key assumption about implementation or rollout>",
+      "enabled": true,
+      "impactWeight": <0-100>,
+      "affectedMetrics": [
+        { "metric": "retention", "baseImpact": <number>, "reducedImpact": <number> }
+      ]
+    },
+    {
+      "id": "asm-3",
+      "text": "<key assumption about technical quality or stability>",
+      "enabled": true,
+      "impactWeight": <0-100>,
+      "affectedMetrics": [
+        { "metric": "activation", "baseImpact": <number>, "reducedImpact": <number> },
+        { "metric": "retention", "baseImpact": <number>, "reducedImpact": <number> },
+        { "metric": "nps", "baseImpact": <number>, "reducedImpact": <number> }
+      ]
+    }
+  ],
   "risks": ["<risk 1>", "<risk 2>"],
   "overallScore": <0-100>,
   "recommendation": "<2-3 sentence recommendation>",
@@ -114,6 +146,24 @@ Respond with this exact JSON structure:
     "reach": <0-100>,
     "impact": <0-100>,
     "confidence": <0-100>
+  },
+  "decision": {
+    "verdict": "ship" | "test" | "drop",
+    "confidence": <0-100>,
+    "reasoning": "<2-3 sentences explaining why this verdict — be specific about the score and key factors>",
+    "nextSteps": ["<concrete action 1>", "<concrete action 2>", "<concrete action 3>"]
+  },
+  "tradeoffs": {
+    "positive": [
+      { "metric": "<metric name>", "change": <number>, "confidence": "high" | "medium" | "low" },
+      { "metric": "<metric name>", "change": <number>, "confidence": "high" | "medium" | "low" }
+    ],
+    "negative": [
+      { "metric": "<cost or risk name>", "change": <number>, "reason": "<brief explanation>" },
+      { "metric": "<cost or risk name>", "change": <number>, "reason": "<brief explanation>" }
+    ],
+    "netScore": <0-100>,
+    "assessment": "Strong positive" | "Moderate positive" | "Neutral" | "Risky" | "Not recommended"
   },
   "launchChecklist": [
     {
