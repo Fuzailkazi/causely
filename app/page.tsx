@@ -13,6 +13,7 @@ import QuickReplies from '@/components/chat/QuickReplies';
 import { ResultsCard } from '@/components/results/ResultsCard';
 import { MiniFeatureInput } from '@/components/comparison/MiniFeatureInput';
 import { ComparisonView } from '@/components/comparison/ComparisonView';
+import { OnboardingScreen } from '@/components/onboarding/OnboardingScreen';
 import {
   FeatureInput,
   SimulationResult,
@@ -25,6 +26,11 @@ import {
   deleteSimulation,
   clearAllSimulations,
 } from '@/lib/storage';
+import {
+  getUserContext,
+  saveUserContext,
+  UserContext,
+} from '@/lib/user-context';
 import { msgVariants } from '@/lib/motionVariants';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -94,6 +100,8 @@ export default function HomePage() {
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const [history, setHistory] = useState<SimulationResult[]>([]);
   const [selectedHistoryId, setSelectedHistoryId] = useState<string | undefined>();
+  const [userContext, setUserContext] = useState<UserContext | null>(null);
+  const [onboardingDone, setOnboardingDone] = useState<boolean | null>(null); // null = loading
 
   // Comparison mode state
   const [compareMode, setCompareMode] = useState<'idle' | 'input' | 'loading' | 'done'>('idle');
@@ -106,8 +114,19 @@ export default function HomePage() {
   const lastResultRef = useRef<SimulationResult | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
-  // Load history on mount
-  useEffect(() => { setHistory(getSimulations()); }, []);
+  // Load history + user context on mount
+  useEffect(() => {
+    setHistory(getSimulations());
+    const ctx = getUserContext();
+    setUserContext(ctx);
+    setOnboardingDone(ctx?.completedOnboarding === true);
+  }, []);
+
+  function handleOnboardingComplete(ctx: UserContext) {
+    saveUserContext(ctx);
+    setUserContext(ctx);
+    setOnboardingDone(true);
+  }
 
   // Scroll to bottom when messages change
   useEffect(() => {
@@ -225,6 +244,7 @@ export default function HomePage() {
           feature,
           ...(scenario && { scenario }),
           ...(followUpText && { followUpContext: followUpText }),
+          ...(userContext && { userContext }),
         }),
       });
       const data = await res.json();
@@ -414,11 +434,23 @@ export default function HomePage() {
   const showChat   = step !== 'welcome';
   const showInput  = showChat && step !== 'simulating';
 
+  // Show nothing while checking localStorage (avoids flash)
+  if (onboardingDone === null) return null;
+
+  // Show onboarding if not yet completed
+  if (!onboardingDone) {
+    return <OnboardingScreen onComplete={handleOnboardingComplete} />;
+  }
+
   return (
     <div className="flex flex-col h-screen overflow-hidden bg-white">
       <Header
         onHistoryOpen={() => setIsHistoryOpen(true)}
         historyCount={history.length}
+        userContext={userContext ?? undefined}
+        onResetOnboarding={() => {
+          setOnboardingDone(false);
+        }}
       />
 
       {/* Main area — padding-top for fixed header, scrollable */}
@@ -432,7 +464,10 @@ export default function HomePage() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.2 }}
             >
-              <WelcomeScreen onSubmit={handleWelcomeSubmit} />
+              <WelcomeScreen
+                onSubmit={handleWelcomeSubmit}
+                userContext={userContext ?? undefined}
+              />
             </motion.div>
           ) : (
             <motion.div

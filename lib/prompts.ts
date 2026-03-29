@@ -1,4 +1,5 @@
 import { FeatureInput, WhatIfScenario } from './types';
+import { UserContext, STAGE_LABELS } from './user-context';
 
 export const SYSTEM_PROMPT = `You are a senior product analyst with 10+ years of experience evaluating feature impact at companies like Stripe, Figma, and Linear.
 
@@ -12,11 +13,24 @@ You never hype features. If a feature has limited impact, you say so. You've see
 
 CRITICAL: Respond with ONLY valid JSON. No markdown, no explanation, no code blocks. Just the raw JSON object.`;
 
+export function buildContextSection(ctx: UserContext): string {
+  const hasMetrics = Object.keys(ctx.baselineMetrics).length > 0;
+  return `
+USER CONTEXT:
+- Role: ${ctx.role} at ${ctx.company}
+- Product stage: ${STAGE_LABELS[ctx.productStage]}
+${hasMetrics ? `- Actual baseline metrics: activation=${ctx.baselineMetrics.activation ?? 'unknown'}%, retention=${ctx.baselineMetrics.retention ?? 'unknown'}%, revenue=$${ctx.baselineMetrics.revenue ?? 'unknown'}/user, NPS=${ctx.baselineMetrics.nps ?? 'unknown'}` : ''}
+Tailor your analysis to this person's role and product stage. Use their actual metrics above (not the "CURRENT METRICS" defaults) if provided.
+`;
+}
+
 export function buildSimulationPrompt(
   feature: FeatureInput,
   scenario?: WhatIfScenario,
-  followUpContext?: string
+  followUpContext?: string,
+  userContext?: UserContext
 ): string {
+  const contextSection = userContext ? buildContextSection(userContext) : '';
   const scenarioContext = scenario ? `
 SCENARIO ADJUSTMENTS:
 - Expected adoption rate: ${scenario.adoptionRate}%
@@ -30,7 +44,7 @@ Specifically address this question in your recommendation and reasoning.
 ` : '';
 
   return `Analyze this feature and predict its impact on key metrics.
-
+${contextSection}
 FEATURE:
 - Name: ${feature.name}
 - Description: ${feature.description}

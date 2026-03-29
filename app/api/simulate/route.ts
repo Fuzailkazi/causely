@@ -3,6 +3,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { FeatureInput, WhatIfScenario, SimulationResult, Tradeoffs, Decision, ImpactPrediction } from '@/lib/types';
 import { callAI, getCurrentProvider, getCurrentModel } from '@/lib/ai-provider';
 import { SYSTEM_PROMPT, buildSimulationPrompt } from '@/lib/prompts';
+import { UserContext } from '@/lib/user-context';
 
 function generateDefaultDecision(
   overallScore: number,
@@ -50,10 +51,11 @@ export const runtime = 'nodejs';
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { feature, scenario, followUpContext } = body as {
+    const { feature, scenario, followUpContext, userContext } = body as {
       feature: FeatureInput;
       scenario?: WhatIfScenario;
       followUpContext?: string;
+      userContext?: UserContext;
     };
 
     // Validation
@@ -72,7 +74,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Build prompt and call AI
-    const userPrompt = buildSimulationPrompt(feature, scenario, followUpContext);
+    const userPrompt = buildSimulationPrompt(feature, scenario, followUpContext, userContext);
 
     const aiResponse = await callAI(SYSTEM_PROMPT, userPrompt);
 

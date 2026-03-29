@@ -4,9 +4,11 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowUp } from 'lucide-react';
 import { scaleInVariants, tapProps } from '@/lib/motionVariants';
+import { UserContext } from '@/lib/user-context';
 
 interface WelcomeScreenProps {
   onSubmit: (text: string) => void;
+  userContext?: UserContext;
 }
 
 const EXAMPLE_CHIPS = [
@@ -15,7 +17,7 @@ const EXAMPLE_CHIPS = [
   '⭐ Premium tier launch',
 ];
 
-export default function WelcomeScreen({ onSubmit }: WelcomeScreenProps) {
+export default function WelcomeScreen({ onSubmit, userContext }: WelcomeScreenProps) {
   const [value, setValue] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -78,7 +80,9 @@ export default function WelcomeScreen({ onSubmit }: WelcomeScreenProps) {
 
         {/* Heading */}
         <h1 className="font-display text-3xl font-semibold text-slate-900 text-center leading-tight">
-          What feature are you building?
+          {userContext
+            ? `What are you building next, ${userContext.company}?`
+            : 'What feature are you building?'}
         </h1>
 
         {/* Subtitle */}
@@ -114,6 +118,31 @@ export default function WelcomeScreen({ onSubmit }: WelcomeScreenProps) {
             Press Enter to send · Shift+Enter for new line
           </p>
         </form>
+
+        {/* Roadmap quick-picks (if user has roadmap features) */}
+        {userContext && userContext.roadmapFeatures.filter(f => f.status === 'pending').length > 0 && (
+          <div className="flex flex-col gap-2">
+            <p className="text-xs text-slate-400 text-center font-medium uppercase tracking-wider">
+              From your roadmap
+            </p>
+            <div className="flex flex-wrap gap-2 justify-center">
+              {userContext.roadmapFeatures
+                .filter(f => f.status === 'pending')
+                .slice(0, 4)
+                .map(f => (
+                  <motion.button
+                    key={f.id}
+                    type="button"
+                    onClick={() => handleChipClick(f.name)}
+                    className="px-4 py-2 rounded-full border border-indigo-200 bg-indigo-50 text-sm text-indigo-700 hover:bg-indigo-100 transition-colors shadow-sm"
+                    {...tapProps}
+                  >
+                    📋 {f.name}
+                  </motion.button>
+                ))}
+            </div>
+          </div>
+        )}
 
         {/* Example chips */}
         <div className="flex flex-wrap gap-2 justify-center">
