@@ -57,7 +57,7 @@ export default function DashboardPage() {
     e.preventDefault();
     const trimmed = inputValue.trim();
     if (!trimmed) return;
-    router.push('/analyze?name=' + encodeURIComponent(trimmed));
+    router.push('/analyze?feature=' + encodeURIComponent(trimmed));
   }
 
   function formatDate(dateString: string) {
@@ -127,7 +127,7 @@ export default function DashboardPage() {
                   whileTap={{ scale: 0.98 }}
                   onClick={() =>
                     router.push(
-                      '/analyze?name=' + encodeURIComponent(feature.name)
+                      '/analyze?feature=' + encodeURIComponent(feature.name)
                     )
                   }
                   className="text-left bg-white border border-slate-200 rounded-xl p-4 hover:border-indigo-300 hover:shadow-md transition-all group cursor-pointer"

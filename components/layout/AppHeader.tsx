@@ -1,8 +1,9 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { getUserContext } from '@/lib/user-context';
+import { getUserContext, UserContext } from '@/lib/user-context';
 
 const NAV_LINKS = [
   { href: '/dashboard', label: 'Dashboard' },
@@ -12,7 +13,19 @@ const NAV_LINKS = [
 
 export function AppHeader() {
   const pathname = usePathname();
-  const context = getUserContext();
+  const [context, setContext] = useState<UserContext | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setContext(getUserContext());
+    setMounted(true);
+  }, []);
+
+  // Render a placeholder with the same height on both server and initial client render
+  // to avoid hydration mismatch. Once mounted we either show the real header or nothing.
+  if (!mounted) {
+    return <div className="h-14 bg-white border-b border-slate-200 sticky top-0 z-50" />;
+  }
 
   if (pathname === '/onboarding' || !context) return null;
 
