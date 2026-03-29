@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Inter, Unbounded } from 'next/font/google';
 import './globals.css';
 import { Toaster } from '@/components/ui/sonner';
+import { AppHeader } from '@/components/layout/AppHeader';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -31,7 +32,8 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${inter.variable} ${unbounded.variable}`}>
-      <body className="font-sans antialiased bg-white text-slate-900 min-h-screen">
+      <body className="font-sans antialiased bg-slate-50 text-slate-900 min-h-screen">
+        <AppHeader />
         {children}
         <Toaster position="bottom-right" richColors closeButton />
       </body>
