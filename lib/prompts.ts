@@ -18,9 +18,10 @@ export function buildContextSection(ctx: UserContext): string {
   return `
 USER CONTEXT:
 - Role: ${ctx.role} at ${ctx.company}
+${ctx.productDescription ? `- Product: ${ctx.productDescription}` : ''}
 - Product stage: ${STAGE_LABELS[ctx.productStage]}
 ${hasMetrics ? `- Actual baseline metrics: activation=${ctx.baselineMetrics.activation ?? 'unknown'}%, retention=${ctx.baselineMetrics.retention ?? 'unknown'}%, revenue=$${ctx.baselineMetrics.revenue ?? 'unknown'}/user, NPS=${ctx.baselineMetrics.nps ?? 'unknown'}` : ''}
-Tailor your analysis to this person's role and product stage. Use their actual metrics above (not the "CURRENT METRICS" defaults) if provided.
+Tailor your analysis to this person's role, product, and stage. Use their actual metrics above (not the "CURRENT METRICS" defaults) if provided.
 `;
 }
 

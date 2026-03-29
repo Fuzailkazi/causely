@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, useRef, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { getUserContext } from '@/lib/user-context';
 import { ResultsReport } from '@/components/results/ResultsReport';
@@ -42,11 +42,15 @@ function AnalyzeContent() {
   const [error, setError] = useState<string | null>(null);
 
   const userContext = getUserContext();
+  // Ref guard prevents StrictMode double-invocation from firing two fetches
+  const autoRunFired = useRef(false);
 
   // Auto-run when arriving with ?feature= param
   useEffect(() => {
+    if (autoRunFired.current) return;
     const name = searchParams.get('feature');
-    if (name && userContext && !result && !isSimulating) {
+    if (name && userContext) {
+      autoRunFired.current = true;
       runSimulation(name);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

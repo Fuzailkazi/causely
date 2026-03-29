@@ -11,6 +11,7 @@ export interface RoadmapFeature {
 export interface UserContext {
   role: string;
   company: string;
+  productDescription?: string; // one-line description of what the product does
   productStage: ProductStage;
   baselineMetrics: {
     activation?: number;
