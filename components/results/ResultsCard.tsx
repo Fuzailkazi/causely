@@ -64,7 +64,7 @@ export function ResultsCard({ result, onFollowUp, onCompare }: ResultsCardProps)
       {/* Card header */}
       <div className="px-6 pt-6 pb-5 border-b border-slate-100">
         <p className="text-xs font-medium text-indigo-500 uppercase tracking-wider mb-1">
-          Impact Analysis
+          AI-assisted first-pass estimate
         </p>
         <h3 className="font-display text-xl font-semibold text-slate-900 leading-snug">
           {result.feature.name}
@@ -77,6 +77,10 @@ export function ResultsCard({ result, onFollowUp, onCompare }: ResultsCardProps)
         <div className="flex-1 min-w-0">
           <p className="text-sm font-medium text-slate-700 leading-relaxed">
             {result.recommendation}
+          </p>
+          <p className="mt-2.5 text-xs text-slate-500 leading-relaxed border-l-2 border-amber-300 pl-2.5">
+            AI-generated first-pass estimate to support a PM decision — not a
+            statistical forecast. Validate with real user data before committing.
           </p>
         </div>
       </div>

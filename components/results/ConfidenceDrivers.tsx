@@ -18,17 +18,20 @@ const driverConfig = (drivers: ConfidenceDrivers) => [
     label: 'Input data quality',
     value: drivers.dataQuality,
     displayValue: drivers.dataQuality,
+    note: drivers.dataQualityNote,
   },
   {
     label: 'Audience clarity',
     value: drivers.audienceClarity,
     displayValue: drivers.audienceClarity,
+    note: undefined,
   },
   {
     label: 'Complexity',
     sublabel: 'lower = better',
     value: drivers.complexityScore,
     displayValue: 100 - drivers.complexityScore,
+    note: undefined,
   },
 ];
 
@@ -39,9 +42,13 @@ export function ConfidenceDriversSection({ drivers }: Props) {
     <div className="space-y-6">
       {/* Similar Features */}
       <div>
-        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-3">
+        <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1">
           Similar Features
         </h3>
+        <p className="text-[11px] leading-relaxed text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-2.5 py-1.5 mb-3">
+          AI-generated illustrative analogs — not verified case studies. Confirm any
+          claim before citing it.
+        </p>
         <div className="space-y-2">
           {drivers.similarFeatures.map((feature, index) => (
             <motion.div
@@ -101,6 +108,9 @@ export function ConfidenceDriversSection({ drivers }: Props) {
                     }}
                   />
                 </div>
+                {bar.note && (
+                  <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">{bar.note}</p>
+                )}
               </div>
             );
           })}

@@ -9,7 +9,7 @@ interface TradeoffVisualizerProps {
 }
 
 export function TradeoffVisualizer({ tradeoffs }: TradeoffVisualizerProps) {
-  const { positive, negative, netScore, assessment } = tradeoffs;
+  const { positive, negative, assessment } = tradeoffs;
 
   const getAssessmentStyle = (a: string) => {
     const l = a.toLowerCase();
@@ -20,11 +20,24 @@ export function TradeoffVisualizer({ tradeoffs }: TradeoffVisualizerProps) {
     return 'text-rose-600 bg-rose-50 border-rose-200';
   };
 
-  const getScoreStyle = (score: number) => {
-    if (score >= 60) return 'text-emerald-600 bg-emerald-100';
-    if (score >= 30) return 'text-amber-600 bg-amber-100';
-    return 'text-rose-600 bg-rose-100';
-  };
+  // Auditable net: sum of the gain %s shown on the left minus the sum of the
+  // (absolute) cost %s shown on the right. This is a rough arithmetic tally of
+  // the numbers actually on screen — not an opaque model score — so a reader
+  // can reproduce it from the tiles above.
+  const sumGains = positive.reduce((s, p) => s + p.change, 0);
+  const sumCosts = negative.reduce((s, n) => s + Math.abs(n.change), 0);
+  const netDelta = Math.round((sumGains - sumCosts) * 10) / 10;
+
+  // Colour strictly by sign so it can never contradict the number it shows.
+  const netStyle =
+    netDelta > 0.05 ? 'text-emerald-600 bg-emerald-100'
+    : netDelta < -0.05 ? 'text-rose-600 bg-rose-100'
+    : 'text-slate-600 bg-slate-100';
+
+  const netSummary =
+    netDelta > 0.05 ? 'Gains outweigh the identified costs'
+    : netDelta < -0.05 ? 'Identified costs outweigh the gains'
+    : 'Gains and costs roughly balance';
 
   const maxPos = Math.max(...positive.map(p => Math.abs(p.change)), 1);
   const maxNeg = Math.max(...negative.map(n => Math.abs(n.change)), 1);
@@ -132,21 +145,18 @@ export function TradeoffVisualizer({ tradeoffs }: TradeoffVisualizerProps) {
           </div>
         </div>
 
-        {/* Net score row */}
-        <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-          <div>
-            <p className="text-xs text-slate-500">Net assessment</p>
-            <p className="text-sm font-medium text-slate-800 mt-0.5">
-              {netScore >= 60
-                ? 'Benefits significantly outweigh costs'
-                : netScore >= 30
-                  ? 'Benefits moderately outweigh costs'
-                  : 'Carefully evaluate if benefits justify costs'}
+        {/* Net row — derived transparently from the gains/costs shown above */}
+        <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-xs text-slate-500">Net of shown gains &amp; costs</p>
+            <p className="text-sm font-medium text-slate-800 mt-0.5">{netSummary}</p>
+            <p className="text-[11px] text-slate-400 mt-1">
+              +{Math.round(sumGains * 10) / 10} gains − {Math.round(sumCosts * 10) / 10} costs (percentage points)
             </p>
           </div>
-          <div className={`px-3 py-1.5 rounded-xl shrink-0 ${getScoreStyle(netScore)}`}>
-            <span className="text-lg font-bold">{netScore > 0 ? '+' : ''}{netScore}</span>
-            <span className="text-xs ml-0.5">net</span>
+          <div className={`px-3 py-1.5 rounded-xl shrink-0 ${netStyle}`}>
+            <span className="text-lg font-bold">{netDelta > 0 ? '+' : ''}{netDelta}</span>
+            <span className="text-xs ml-0.5">pts</span>
           </div>
         </div>
       </div>

@@ -15,15 +15,24 @@ interface ResultsReportProps {
 
 function buildMarkdown(result: SimulationResult): string {
   const lines: string[] = [
-    `# ${result.feature.name} — Impact Analysis`,
+    `# ${result.feature.name} — AI-assisted first-pass estimate`,
     ``,
-    `**Overall Score:** ${result.overallScore}/100`,
+    `> AI-generated first-pass estimate to support a PM decision — not a statistical forecast. Validate with real user data before committing.`,
+    ``,
+    `**Overall Score:** ${result.overallScore}/100 (estimate)`,
     `**Recommendation:** ${result.recommendation}`,
     ``,
-    `## Metric Predictions`,
+    `## Metric Predictions (estimated ranges)`,
   ];
   result.predictions.forEach(p => {
-    lines.push(`- **${p.metric}**: ${p.currentValue} → ${p.predictedValue} (${p.changePercent > 0 ? '+' : ''}${p.changePercent}%) [${p.confidence} confidence]`);
+    const hasRange =
+      typeof p.predictedLow === 'number' &&
+      typeof p.predictedHigh === 'number' &&
+      Math.abs(p.predictedHigh - p.predictedLow) > 0.05;
+    const predicted = hasRange
+      ? `${Math.min(p.predictedLow!, p.predictedHigh!)}–${Math.max(p.predictedLow!, p.predictedHigh!)}`
+      : `${p.predictedValue}`;
+    lines.push(`- **${p.metric}**: ${p.currentValue} → ${predicted} (${p.changePercent > 0 ? '+' : ''}${p.changePercent}%) [${p.confidence} confidence]`);
     lines.push(`  ${p.reasoning}`);
   });
   if (result.risks?.length) {

@@ -17,10 +17,37 @@ function formatValue(metric: ImpactPrediction['metric'], value: number): string 
       return `$${value.toFixed(2)}`;
     case 'activation':
     case 'retention':
-      return `${value.toFixed(1)}%`;
+      return `${value.toFixed(0)}%`;
     case 'nps':
       return `${value.toFixed(0)}`;
   }
+}
+
+/**
+ * Renders the predicted outcome as a range ("32–36%") when low/high bounds
+ * exist and are meaningfully different, otherwise a single value. This avoids
+ * implying statistical precision the underlying single LLM guess doesn't have.
+ */
+function formatPredicted(prediction: ImpactPrediction): string {
+  const { metric, predictedValue, predictedLow, predictedHigh } = prediction;
+  const hasRange =
+    typeof predictedLow === 'number' &&
+    typeof predictedHigh === 'number' &&
+    Math.abs(predictedHigh - predictedLow) > 0.05;
+
+  if (!hasRange) return formatValue(metric, predictedValue);
+
+  const lo = Math.min(predictedLow!, predictedHigh!);
+  const hi = Math.max(predictedLow!, predictedHigh!);
+
+  // Share the unit prefix/suffix across both bounds: "$15.10–$15.90", "32–36%".
+  if (metric === 'revenue') {
+    return `$${lo.toFixed(2)}–$${hi.toFixed(2)}`;
+  }
+  if (metric === 'nps') {
+    return `${lo.toFixed(0)}–${hi.toFixed(0)}`;
+  }
+  return `${lo.toFixed(0)}–${hi.toFixed(0)}%`;
 }
 
 function ConfidenceDots({ confidence }: { confidence: ImpactPrediction['confidence'] }) {
@@ -54,12 +81,31 @@ function ConfidenceDots({ confidence }: { confidence: ImpactPrediction['confiden
   );
 }
 
-function ChangeBadge({ changePercent }: { changePercent: number }) {
+function formatChange(prediction: ImpactPrediction): string {
+  const { changePercent, changeLow, changeHigh } = prediction;
+  const hasRange =
+    typeof changeLow === 'number' &&
+    typeof changeHigh === 'number' &&
+    Math.abs(changeHigh - changeLow) > 0.05;
+
+  if (hasRange) {
+    const lo = Math.min(changeLow!, changeHigh!);
+    const hi = Math.max(changeLow!, changeHigh!);
+    const sign = lo > 0 ? '+' : '';
+    return `${sign}${lo.toFixed(0)}–${hi.toFixed(0)}%`;
+  }
+
+  return changePercent > 0
+    ? `+${changePercent.toFixed(0)}%`
+    : `${changePercent.toFixed(0)}%`;
+}
+
+function ChangeBadge({ prediction }: { prediction: ImpactPrediction }) {
+  const changePercent = prediction.changePercent;
   const isPositive = changePercent > 2;
   const isNegative = changePercent < -2;
 
-  const formatted =
-    changePercent > 0 ? `+${changePercent.toFixed(1)}%` : `${changePercent.toFixed(1)}%`;
+  const formatted = formatChange(prediction);
 
   if (isPositive) {
     return (
@@ -109,19 +155,24 @@ export default function MetricTile({ prediction, index = 0 }: MetricTileProps) {
       </div>
 
       {/* Values row */}
-      <div className="flex items-baseline gap-2 mb-3">
+      <div className="flex items-baseline gap-2 mb-1.5">
         <span className="text-sm text-slate-500">
           {formatValue(prediction.metric, prediction.currentValue)}
         </span>
         <span className="text-slate-300 text-sm">→</span>
-        <span className="text-2xl font-semibold text-slate-900">
-          {formatValue(prediction.metric, prediction.predictedValue)}
+        <span className="text-xl font-semibold text-slate-900">
+          {formatPredicted(prediction)}
         </span>
       </div>
 
+      {/* Estimated-range caption */}
+      <p className="text-[11px] text-slate-400 mb-3">
+        Estimated range · {prediction.confidence} confidence
+      </p>
+
       {/* Change badge */}
       <div className="mb-3">
-        <ChangeBadge changePercent={prediction.changePercent} />
+        <ChangeBadge prediction={prediction} />
       </div>
 
       {/* Reasoning toggle */}

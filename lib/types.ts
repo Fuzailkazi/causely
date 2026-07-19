@@ -14,8 +14,16 @@ export interface FeatureInput {
 export interface ImpactPrediction {
   metric: 'activation' | 'retention' | 'revenue' | 'nps';
   currentValue: number;
+  /** Midpoint of the predicted range. Kept for exports, comparison and assumption recalculation. */
   predictedValue: number;
+  /** Midpoint change vs currentValue, in percent. */
   changePercent: number;
+  /** Low/high bounds of the predicted value. Optional for backward-compat with older stored results. */
+  predictedLow?: number;
+  predictedHigh?: number;
+  /** Low/high bounds of the percent change vs currentValue. Optional for backward-compat. */
+  changeLow?: number;
+  changeHigh?: number;
   confidence: 'low' | 'medium' | 'high';
   reasoning: string;
 }
@@ -28,7 +36,8 @@ export interface SimilarFeature {
 
 export interface ConfidenceDrivers {
   similarFeatures: SimilarFeature[];
-  dataQuality: number;      // 0-100
+  dataQuality: number;      // 0-100, derived server-side from how many real baseline metrics the user supplied
+  dataQualityNote?: string; // explains how dataQuality was capped (e.g. metrics skipped → estimated defaults)
   audienceClarity: number;  // 0-100
   complexityScore: number;  // 0-100 (higher = more complex)
 }

@@ -11,6 +11,8 @@ Your predictions are:
 
 You never hype features. If a feature has limited impact, you say so. You've seen hundreds of feature launches and know most don't move metrics as much as teams hope.
 
+You express predictions as plausible RANGES, never as false-precise single numbers. A single point estimate implies a rigor that a first-pass estimate does not have — so every metric prediction includes a low and a high bound that honestly reflect your uncertainty.
+
 CRITICAL: Respond with ONLY valid JSON. No markdown, no explanation, no code blocks. Just the raw JSON object.`;
 
 export function buildContextSection(ctx: UserContext): string {
@@ -62,10 +64,11 @@ INSTRUCTIONS:
 1. Predict impact on each metric (activation, retention, revenue, nps)
 2. Be REALISTIC - most features have modest impact
 3. Some metrics may DECREASE (tradeoffs are real)
-4. Provide confidence level (low/medium/high) based on how much data you'd need to validate
-5. Generate all extended analysis sections (decision, tradeoffs, confidenceDrivers, premortem, soundbites, riceInputs, launchChecklist)
-6. For assumptions, provide 3-5 structured entries with impactWeight (0-100, where 100 = if this fails, the feature fails) and affectedMetrics showing base vs reduced impact if assumption proves false
-7. For tradeoffs, identify POSITIVE impacts (metric improvements) and NEGATIVE impacts: support load, engineering maintenance, NPS risk, user friction, technical debt, opportunity cost. For each negative provide a reason. Calculate netScore as sum(positive changes) - sum(abs(negative changes)), normalized to 0-100. Assessment: "Strong positive", "Moderate positive", "Neutral", "Risky", or "Not recommended"
+4. Express each prediction as a RANGE: predictedLow and predictedHigh (and the matching changeLow/changeHigh percentages). Set predictedValue/changePercent to the midpoint of that range. The width of the range should reflect your uncertainty — wider when confidence is low, tighter when high. Do NOT return a range of width zero.
+5. Provide confidence level (low/medium/high) based on how much data you'd need to validate
+6. Generate all extended analysis sections (decision, tradeoffs, confidenceDrivers, premortem, soundbites, riceInputs, launchChecklist)
+7. For assumptions, provide 3-5 structured entries with impactWeight (0-100, where 100 = if this fails, the feature fails) and affectedMetrics showing base vs reduced impact if assumption proves false
+8. For tradeoffs, identify POSITIVE impacts (metric improvements) and NEGATIVE impacts: support load, engineering maintenance, NPS risk, user friction, technical debt, opportunity cost. For each negative provide a reason. Calculate netScore as sum(positive changes) - sum(abs(negative changes)), normalized to 0-100. Assessment: "Strong positive", "Moderate positive", "Neutral", "Risky", or "Not recommended"
 
 Respond with this exact JSON structure:
 {
@@ -73,32 +76,48 @@ Respond with this exact JSON structure:
     {
       "metric": "activation",
       "currentValue": <number>,
-      "predictedValue": <number>,
-      "changePercent": <number>,
+      "predictedLow": <number>,
+      "predictedHigh": <number>,
+      "predictedValue": <midpoint of low and high>,
+      "changeLow": <number>,
+      "changeHigh": <number>,
+      "changePercent": <midpoint of changeLow and changeHigh>,
       "confidence": "low" | "medium" | "high",
       "reasoning": "<1-2 sentences>"
     },
     {
       "metric": "retention",
       "currentValue": <number>,
-      "predictedValue": <number>,
-      "changePercent": <number>,
+      "predictedLow": <number>,
+      "predictedHigh": <number>,
+      "predictedValue": <midpoint of low and high>,
+      "changeLow": <number>,
+      "changeHigh": <number>,
+      "changePercent": <midpoint of changeLow and changeHigh>,
       "confidence": "low" | "medium" | "high",
       "reasoning": "<1-2 sentences>"
     },
     {
       "metric": "revenue",
       "currentValue": <number>,
-      "predictedValue": <number>,
-      "changePercent": <number>,
+      "predictedLow": <number>,
+      "predictedHigh": <number>,
+      "predictedValue": <midpoint of low and high>,
+      "changeLow": <number>,
+      "changeHigh": <number>,
+      "changePercent": <midpoint of changeLow and changeHigh>,
       "confidence": "low" | "medium" | "high",
       "reasoning": "<1-2 sentences>"
     },
     {
       "metric": "nps",
       "currentValue": <number>,
-      "predictedValue": <number>,
-      "changePercent": <number>,
+      "predictedLow": <number>,
+      "predictedHigh": <number>,
+      "predictedValue": <midpoint of low and high>,
+      "changeLow": <number>,
+      "changeHigh": <number>,
+      "changePercent": <midpoint of changeLow and changeHigh>,
       "confidence": "low" | "medium" | "high",
       "reasoning": "<1-2 sentences>"
     }

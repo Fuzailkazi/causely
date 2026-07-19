@@ -46,6 +46,45 @@ function generateDefaultDecision(
   return { verdict, confidence: overallScore, reasoning, nextSteps };
 }
 
+/**
+ * Derives an honest "input data quality" score from how many real baseline
+ * metrics the user actually supplied (via onboarding context or the feature
+ * form). When metrics are skipped, the analysis falls back to industry-estimate
+ * defaults, so the score is capped and the reason is surfaced to the user.
+ */
+function deriveDataQuality(
+  feature: FeatureInput,
+  userContext?: UserContext
+): { dataQuality: number; dataQualityNote: string } {
+  const METRIC_KEYS: Array<keyof NonNullable<FeatureInput['currentMetrics']>> = [
+    'activation',
+    'retention',
+    'revenue',
+    'nps',
+  ];
+
+  const isProvided = (v: unknown): boolean => typeof v === 'number' && !Number.isNaN(v);
+
+  const providedCount = METRIC_KEYS.filter(
+    (k) =>
+      isProvided(userContext?.baselineMetrics?.[k]) ||
+      isProvided(feature.currentMetrics?.[k])
+  ).length;
+
+  // Deterministic cap by how much real data backs the estimate.
+  const capByCount: Record<number, number> = { 0: 25, 1: 45, 2: 60, 3: 75, 4: 90 };
+  const dataQuality = capByCount[providedCount];
+
+  const note =
+    providedCount === 4
+      ? 'All 4 baseline metrics provided — score reflects real inputs.'
+      : providedCount === 0
+        ? 'No baseline metrics provided — capped low; analysis uses industry-estimate defaults.'
+        : `Only ${providedCount} of 4 baseline metrics provided — capped; the rest use industry-estimate defaults.`;
+
+  return { dataQuality, dataQualityNote: note };
+}
+
 export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest) {
@@ -92,6 +131,13 @@ export async function POST(request: NextRequest) {
         : 'Neutral',
     };
 
+    // Override the model's self-reported data quality with a deterministic score
+    // grounded in what the user actually provided.
+    const { dataQuality, dataQualityNote } = deriveDataQuality(feature, userContext);
+    const confidenceDrivers = aiResponse.confidenceDrivers
+      ? { ...aiResponse.confidenceDrivers, dataQuality, dataQualityNote }
+      : undefined;
+
     // Construct result
     const result: SimulationResult = {
       id: uuidv4(),
@@ -109,7 +155,7 @@ export async function POST(request: NextRequest) {
         aiResponse.risks
       ),
       tradeoffs: aiResponse.tradeoffs ?? defaultTradeoffs,
-      confidenceDrivers: aiResponse.confidenceDrivers,
+      confidenceDrivers,
       premortem: aiResponse.premortem,
       soundbites: aiResponse.soundbites,
       riceInputs: aiResponse.riceInputs,
